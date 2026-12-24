@@ -1,4 +1,5 @@
 -- 离线词典路径约定
+local Path = require('vv-utils.path')
 local M = {}
 
 local source = debug.getinfo(1, 'S').source:sub(2)
@@ -14,7 +15,7 @@ end
 ---返回默认词典安装目录
 ---@return string
 function M.install_dir()
-  return vim.fs.joinpath(plugin_root, 'dict')
+  return Path.join(plugin_root, 'dict')
 end
 
 return M

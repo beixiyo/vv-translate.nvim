@@ -2,6 +2,7 @@
 local Archive = require('vv-utils.archive')
 local Callback = require('vv-utils.callback')
 local Download = require('vv-utils.download')
+local Paths = require('vv-utils.path')
 local fs = require('vv-utils.fs')
 local Path = require('vv-translate.dictionary.path')
 local Release = require('vv-translate.dictionary.release')
@@ -11,7 +12,7 @@ local install_sequence = 0
 
 local function unique_path(parent, prefix)
   install_sequence = install_sequence + 1
-  return vim.fs.joinpath(parent, table.concat({
+  return Paths.join(parent, table.concat({
     prefix,
     tostring(vim.fn.getpid()),
     tostring(vim.uv.hrtime()),
@@ -61,7 +62,7 @@ local function count_dictionary_files(directory)
 end
 
 local function validate_manifest(extracted, release_tag)
-  local manifest, read_error = read_json(vim.fs.joinpath(extracted, 'manifest.json'))
+  local manifest, read_error = read_json(Paths.join(extracted, 'manifest.json'))
   if not manifest then return nil, 'Invalid dictionary manifest: ' .. read_error end
   if manifest.schema_version ~= 1 then return nil, 'Unsupported dictionary manifest schema' end
   if type(manifest.version) ~= 'string' or not manifest.version:match('^%d+%.%d+%.%d+$') then
@@ -74,7 +75,7 @@ local function validate_manifest(extracted, release_tag)
     return nil, 'Invalid dictionary file count'
   end
 
-  local dictionary = vim.fs.joinpath(extracted, 'dict')
+  local dictionary = Paths.join(extracted, 'dict')
   if not fs.is_directory(dictionary) then return nil, 'Dictionary directory is missing from the archive' end
   local actual_count, count_error = count_dictionary_files(dictionary)
   if not actual_count then return nil, count_error end
@@ -102,8 +103,8 @@ local function publish(extracted, manifest, destination)
   local had_existing = fs.exists(destination)
 
   local ok, publish_error = pcall(function()
-    fs.copy(vim.fs.joinpath(extracted, 'dict'), staging)
-    fs.save_json(vim.fs.joinpath(staging, 'manifest.json'), manifest)
+    fs.copy(Paths.join(extracted, 'dict'), staging)
+    fs.save_json(Paths.join(staging, 'manifest.json'), manifest)
     if had_existing then fs.rename(destination, backup) end
     fs.rename(staging, destination)
   end)
@@ -132,10 +133,10 @@ function M.install(opts, callback)
   local cancelled = false
   local cancel_phase
   local temp_root = vim.fn.tempname() .. '-vv-translate'
-  local metadata_path = vim.fs.joinpath(temp_root, 'release.json')
-  local archive_path = vim.fs.joinpath(temp_root, opts.archive_asset or Release.archive_asset)
-  local checksum_path = vim.fs.joinpath(temp_root, opts.checksum_asset or Release.checksum_asset)
-  local extracted = vim.fs.joinpath(temp_root, 'extracted')
+  local metadata_path = Paths.join(temp_root, 'release.json')
+  local archive_path = Paths.join(temp_root, opts.archive_asset or Release.archive_asset)
+  local checksum_path = Paths.join(temp_root, opts.checksum_asset or Release.checksum_asset)
+  local extracted = Paths.join(temp_root, 'extracted')
 
   local function cleanup()
     if fs.exists(temp_root) then pcall(fs.delete, temp_root) end
